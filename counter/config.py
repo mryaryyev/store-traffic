@@ -14,6 +14,11 @@ MODEL_PATH = ROOT / "models" / "face_detection_yunet_2023mar.onnx"
 DB_PATH = ROOT / "data" / "traffic.db"
 DEMO_DB_PATH = ROOT / "data" / "demo.db"
 
+
+# Store opening hours (24h clock): charts show OPEN_HOUR up to CLOSE_HOUR
+OPEN_HOUR = 9
+CLOSE_HOUR = 22
+
 # Detection
 SCORE_THRESHOLD = 0.8   # minimum face confidence
 NMS_THRESHOLD = 0.3     # overlap threshold for removing duplicate boxes
