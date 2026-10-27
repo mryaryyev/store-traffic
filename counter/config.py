@@ -17,7 +17,7 @@ DEMO_DB_PATH = ROOT / "data" / "demo.db"
 
 # Store opening hours (24h clock): charts show OPEN_HOUR up to CLOSE_HOUR
 OPEN_HOUR = 9
-CLOSE_HOUR = 22
+CLOSE_HOUR = 21
 
 # Detection
 SCORE_THRESHOLD = 0.8   # minimum face confidence

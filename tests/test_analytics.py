@@ -58,7 +58,7 @@ def test_hour_label_uses_24_hour_clock():
 
 
 def test_visible_hours_widen_for_visits_outside_opening_hours():
-    assert analytics.visible_hours(events()) == range(9, 22)
-    assert analytics.visible_hours(events("2026-10-26 12:00")) == range(9, 22)
+    assert analytics.visible_hours(events()) == range(9, 21)
+    assert analytics.visible_hours(events("2026-10-26 12:00")) == range(9, 21)
     assert analytics.visible_hours(
         events("2026-10-26 22:40", "2026-10-26 07:10")) == range(7, 23)
