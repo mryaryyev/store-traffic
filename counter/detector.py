@@ -44,3 +44,12 @@ class FaceDetector:
             x, y = max(x, 0), max(y, 0)
             boxes.append((x, y, int(bw), int(bh), score))
         return boxes
+
+
+def blur_faces(frame, boxes):
+    """Privacy mode: blur every detected face in place."""
+    for x, y, w, h, _ in boxes:
+        roi = frame[y:y + h, x:x + w]
+        if roi.size:
+            frame[y:y + h, x:x + w] = cv2.GaussianBlur(roi, (51, 51), 30)
+    return frame

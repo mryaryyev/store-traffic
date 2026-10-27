@@ -10,11 +10,14 @@ MODEL_URL = (
 )
 MODEL_PATH = ROOT / "models" / "face_detection_yunet_2023mar.onnx"
 
+# Database
+DB_PATH = ROOT / "data" / "traffic.db"
+DEMO_DB_PATH = ROOT / "data" / "demo.db"
+
 # Detection
 SCORE_THRESHOLD = 0.8   # minimum face confidence
 NMS_THRESHOLD = 0.3     # overlap threshold for removing duplicate boxes
 MIN_FACE_SIZE = 40      # px; ignore tiny faces far away (outside the store)
-
 
 # Tracking (times in seconds, so behaviour does not depend on camera FPS)
 MAX_MISSING_SECONDS = 1.5   # a track survives this long without being detected
