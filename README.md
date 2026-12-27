@@ -3,7 +3,7 @@
 Counts store visitors with a webcam at the entrance and shows, hour by hour,
 how many customers came in, on a dashboard the store owner can read at a glance.
 
-![Dashboard](docs/dashboard.jpg)
+![Dashboard](docs/dashboard.png)
 
 ## Why
 
