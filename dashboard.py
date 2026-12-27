@@ -1,12 +1,13 @@
 """Business dashboard. Run: streamlit run dashboard.py"""
 
 from datetime import datetime, timedelta
+from html import escape
 from typing import Any
 
 import plotly.graph_objects as go
 import streamlit as st
 
-from counter import analytics, config, storage
+from counter import analytics, config, status, storage
 
 ACCENT = "#2563eb"
 ACCENT_SOFT = "rgba(37, 99, 235, 0.35)"
@@ -33,6 +34,10 @@ st.markdown(
 .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .85rem;
          font-weight: 600; margin-left: 8px; vertical-align: middle; }
 .badge.live { background: rgba(22,163,74,.15); color: #16a34a; }
+.badge.offline { background: rgba(220,38,38,.12); color: #dc2626; }
+.cameras { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: -8px 0 14px; }
+.camera::before { content: "●"; margin-right: 6px; color: #dc2626; }
+.camera.ok::before { color: #16a34a; }
 .badge.demo { background: rgba(234,179,8,.18); color: #b45309; }
 .insight { border-left: 3px solid #2563eb; padding: 10px 14px; font-size: 1.05rem; margin-bottom: 8px; height: 100%;
            background: rgba(37,99,235,.06); border-radius: 0 8px 8px 0; }
@@ -115,18 +120,30 @@ refresh = st.sidebar.slider("Auto refresh (seconds)", 5, 60, 10)
 def render():
     df = storage.load_events(db_path)
     now = datetime.now()
-    badge = (
-        '<span class="badge live">LIVE</span>'
-        if source == "Live"
-        else '<span class="badge demo">DEMO DATA</span>'
-    )
+    cameras = storage.load_statuses(db_path) if source == "Live" else []
+    states = [
+        (camera, *status.describe(running_at, picture_at, now))
+        for camera, running_at, picture_at in cameras
+    ]
+    if source == "Demo":
+        badge = '<span class="badge demo">DEMO DATA</span>'
+    elif any(state == "ok" for _, state, _ in states):
+        badge = '<span class="badge live">LIVE</span>'
+    else:
+        badge = '<span class="badge offline">OFFLINE</span>'
     st.markdown(f"## 🛍️ Store Traffic {badge}", unsafe_allow_html=True)
     st.markdown(
         f'<div class="day">{selected_day:%A, %d %B %Y}</div>'
-        f'<div class="meta">open {config.OPEN_HOUR}:00-{config.CLOSE_HOUR}:00 ·'
+        f'<div class="meta">open {config.OPEN_HOUR}:00-{config.CLOSE_HOUR}:00 · '
         f"updated {now:%H:%M:%S}</div>",
         unsafe_allow_html=True,
     )
+    if states:
+        lines = "".join(
+            f'<span class="camera {state}">{escape(camera)}: {text}</span>'
+            for camera, state, text in states
+        )
+        st.markdown(f'<div class="cameras">{lines}</div>', unsafe_allow_html=True)
 
     if df.empty:
         st.info(

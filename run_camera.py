@@ -15,7 +15,7 @@ from datetime import datetime, timedelta
 
 import cv2
 
-from counter import storage
+from counter import config, storage
 from counter.detector import FaceDetector, blur_faces
 from counter.source import is_live, open_source
 from counter.tracker import CentroidTracker
@@ -96,6 +96,7 @@ def main():
     label = "Entries" if args.direction == "in" else "Exits"
     title, day, total = f"{label}: 0", None, 0
     prev = time.time()
+    picture_at, next_report = None, 0
     for image, frame_time in source:
         # live frames carry the clock time, video frames the seconds since its start
         moment = (
@@ -106,6 +107,13 @@ def main():
         if moment.date() != day:  # first frame, or midnight has passed
             day = moment.date()
             total = storage.count_day(conn, args.direction, day)
+
+        if image is not None:
+            picture_at = moment
+        # a recorded video is not a camera that can be connected or lost
+        if not args.start and frame_time >= next_report:
+            storage.save_status(conn, args.camera_id, moment, picture_at)
+            next_report = frame_time + config.STATUS_SECONDS
 
         # no picture (camera lost): the tracker still runs, with no faces, so
         # people from before the gap expire instead of matching someone new
