@@ -81,8 +81,8 @@ No images, face data or identities are stored. The database only keeps
 - Only faces turned towards the camera are detected, so the camera faces the entrance from inside
   and the main metric is **entries**. Live occupancy needs a second, outward-facing camera.
 - The tracker matches people by position, face size and time, not by identity. If someone leaves
-  and a different person appears at the same spot within a few seconds, they may be counted as one
-  visit. Appearance-based re-identification (e.g. OpenCV SFace embeddings) would fix this.
+  and a different person appears at the same spot, at the same distance from the camera, within
+  8 seconds, they are counted as one visit, and so is a line of people doing this. Appearance-based re-identification (e.g. OpenCV SFace embeddings) would fix this.
 - Face-like objects (posters, pets) can cause false detections; `SCORE_THRESHOLD` and
   `MIN_FACE_SIZE` in `counter/config.py` control this.
 
