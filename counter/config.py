@@ -19,6 +19,12 @@ DEMO_DB_PATH = ROOT / "data" / "demo.db"
 OPEN_HOUR = 9
 CLOSE_HOUR = 21
 
+# Live camera connection
+STREAM_TIMEOUT_SECONDS = 5    # a stream silent for this long counts as lost
+RECONNECT_FIRST_SECONDS = 1   # wait before the first new attempt, doubled each time
+RECONNECT_MAX_SECONDS = 30    # ...up to this
+FRAME_WAIT_SECONDS = 0.5      # with no new frame, report "no picture" this often
+
 # Detection
 SCORE_THRESHOLD = 0.8   # minimum face confidence
 NMS_THRESHOLD = 0.3     # overlap threshold for removing duplicate boxes
