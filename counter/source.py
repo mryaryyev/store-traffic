@@ -138,8 +138,10 @@ class LiveCamera:
         return connected
 
 
-def open_source(source):
+def is_live(source):
     """A webcam index ("0") or a URL is live; anything else is a file path."""
-    if source.isdigit() or "://" in source:
-        return LiveCamera(source)
-    return VideoFile(source)
+    return source.isdigit() or "://" in source
+
+
+def open_source(source):
+    return LiveCamera(source) if is_live(source) else VideoFile(source)

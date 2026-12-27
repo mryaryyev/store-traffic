@@ -50,7 +50,7 @@ python download_models.py
 
 ```bash
 python run_camera.py                                   # webcam at the entrance
-python run_camera.py --source video.mp4                # video file
+python run_camera.py --source video.mp4 --start "2026-12-24 09:00"   # recorded video, and when it begins
 python run_camera.py --source rtsp://IP:PORT/video     # IP camera
 python run_camera.py --camera-id door1-out --direction out   # optional exit camera
 python run_camera.py --blur                            # privacy mode
@@ -60,6 +60,9 @@ pytest                                                 # tests
 ```
 
 A live camera that drops is reconnected automatically: after 1 second, then 2, 4 and so on up to 30.
+
+Visits in a recorded video are stored with the time in the video, so `--start` is required. Running the
+same video twice counts its visits twice.
 
 Press `q` in the camera window to quit.
 

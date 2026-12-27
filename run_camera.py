@@ -2,7 +2,7 @@
 
 Examples:
     python run_camera.py                          # webcam, entrance camera
-    python run_camera.py --source video.mp4
+    python run_camera.py --source video.mp4 --start "2026-12-24 09:00"
     python run_camera.py --source rtsp://192.168.1.164:8001/video
     python run_camera.py --camera-id door1-out --direction out   # exit camera
     python run_camera.py --blur                   # privacy mode
@@ -10,12 +10,13 @@ Examples:
 import argparse
 import logging
 import time
+from datetime import datetime, timedelta
 
 import cv2
 
 from counter import storage
 from counter.detector import FaceDetector, blur_faces
-from counter.source import open_source
+from counter.source import is_live, open_source
 from counter.tracker import CentroidTracker
 
 GREEN = (0, 200, 0)
@@ -23,20 +24,38 @@ YELLOW = (0, 220, 255)
 WHITE = (255, 255, 255)
 
 
+def start_time(text):
+    try:
+        moment = datetime.fromisoformat(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f'use a date and time like "2026-12-24 09:00", not "{text}"')
+    if moment.tzinfo:
+        raise argparse.ArgumentTypeError("use local time, without a time zone")
+    return moment
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="Store footfall counter")
     parser.add_argument("--source", default="0",
                         help="webcam index, video file or RTSP URL")
+    parser.add_argument("--start", type=start_time,
+                        help='when a recorded video begins, e.g. "2026-12-24 09:00"')
     parser.add_argument("--camera-id", default="door1")
     parser.add_argument("--direction", choices=["in", "out"], default="in")
     parser.add_argument("--blur", action="store_true",
                         help="blur faces in the preview")
     parser.add_argument("--no-window", action="store_true",
                         help="run without a preview window")
-    return parser.parse_args()
+    args = parser.parse_args()
+    # a file does not say when it was recorded; guessing would store wrong visit times
+    if not is_live(args.source) and args.start is None:
+        parser.error("a recorded video needs --start, the time it begins")
+    if is_live(args.source) and args.start is not None:
+        parser.error("--start is only for a recorded video")
+    return args
 
 
-def draw(frame, tracks, total, fps, direction):
+def draw(frame, tracks, title, fps):
     for track in tracks:
         x, y, w, h, score = track.box
         # yellow = being tracked, green = counted as a visit
@@ -45,9 +64,8 @@ def draw(frame, tracks, total, fps, direction):
         cv2.putText(frame, f"ID {track.track_id} {score:.2f}", (x, y - 8),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2)
 
-    label = "Entries" if direction == "in" else "Exits"
-    cv2.rectangle(frame, (0, 0), (300, 70), (0, 0, 0), -1)
-    cv2.putText(frame, f"{label} today: {total}", (10, 28),
+    cv2.rectangle(frame, (0, 0), (380, 70), (0, 0, 0), -1)
+    cv2.putText(frame, title, (10, 28),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.8, WHITE, 2)
     cv2.putText(frame, f"In view: {len(tracks)}  FPS: {fps:.1f}", (10, 58),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.6, WHITE, 1)
@@ -59,17 +77,26 @@ def main():
     detector = FaceDetector()
     tracker = CentroidTracker()
     conn = storage.connect()
-    total = storage.count_today(conn, args.direction)
     source = open_source(args.source)
 
+    label = "Entries" if args.direction == "in" else "Exits"
+    title, day, total = f"{label}: 0", None, 0
     prev = time.time()
     for image, frame_time in source:
+        # live frames carry the clock time, video frames the seconds since its start
+        moment = (args.start + timedelta(seconds=frame_time) if args.start
+                  else datetime.fromtimestamp(frame_time))
+        if moment.date() != day:  # first frame, or midnight has passed
+            day = moment.date()
+            total = storage.count_day(conn, args.direction, day)
+
         # no picture (camera lost): the tracker still runs, with no faces, so
         # people from before the gap expire instead of matching someone new
         boxes = detector.detect(image) if image is not None else []
         for _ in tracker.update(boxes, frame_time):
-            storage.add_event(conn, args.camera_id, args.direction)
+            storage.add_event(conn, args.camera_id, args.direction, moment)
             total += 1
+        title = f"{label} {day if args.start else 'today'}: {total}"
 
         if image is None:
             # keep the window responsive while the camera reconnects
@@ -86,8 +113,7 @@ def main():
 
         if args.blur:
             blur_faces(image, boxes)
-        draw(image, tracker.visible_tracks(
-            frame_time), total, fps, args.direction)
+        draw(image, tracker.visible_tracks(frame_time), title, fps)
         cv2.imshow("Store Traffic Counter", image)
 
         if cv2.waitKey(1) & 0xFF == ord("q"):
@@ -96,7 +122,7 @@ def main():
     source.close()
     cv2.destroyAllWindows()
     conn.close()
-    print(f"Done. {args.direction} events today: {total} "
+    print(f"Done. {title} "
           f"(re-entries not counted again: {tracker.reentries})")
 
 
