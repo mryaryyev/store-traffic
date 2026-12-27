@@ -1,0 +1,39 @@
+[project]
+name = "store-traffic"
+version = "0.1.0"
+description = "Store visitor counter with OpenCV face detection and a Streamlit dashboard."
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "certifi>=2026.10.23",
+    "numpy>=2.5.4",
+    "opencv-python>=5.0.0.93",
+    "pandas>=3.1.0",
+    "plotly>=7.1.0",
+    "streamlit>=1.66.1",
+]
+
+[dependency-groups]
+dev = [
+    "pandas-stubs>=3.1.2.261202",
+    "pytest>=9.1.1",
+    "ruff",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.pyright]
+typeCheckingMode = "basic"
+venvPath = "."
+venv = ".venv"

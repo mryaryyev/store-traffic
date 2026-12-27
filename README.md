@@ -40,23 +40,24 @@ Streamlit + Plotly dashboard
 
 ## Setup
 
+Needs [uv](https://docs.astral.sh/uv/), which also installs the right Python version.
+
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-python download_models.py
+uv sync
+uv run python download_models.py
 ```
 
 ## Usage
 
 ```bash
-python run_camera.py                                   # webcam at the entrance
-python run_camera.py --source video.mp4 --start "2026-12-24 09:00"   # recorded video, and when it begins
-python run_camera.py --source rtsp://IP:PORT/video     # IP camera
-python run_camera.py --camera-id door1-out --direction out   # optional exit camera
-python run_camera.py --blur                            # privacy mode
-streamlit run dashboard.py                             # dashboard
-python seed_demo_data.py                               # demo data, then pick "Demo" in the sidebar
-pytest                                                 # tests
+uv run python run_camera.py                                   # webcam at the entrance
+uv run python run_camera.py --source video.mp4 --start "2026-12-24 09:00"   # recorded video, and when it begins
+uv run python run_camera.py --source rtsp://IP:PORT/video     # IP camera
+uv run python run_camera.py --camera-id door1-out --direction out   # optional exit camera
+uv run python run_camera.py --blur                            # privacy mode
+uv run streamlit run dashboard.py                             # dashboard
+uv run python seed_demo_data.py                               # demo data, then pick "Demo" in the sidebar
+uv run pytest                                                 # tests
 ```
 
 A live camera that drops is reconnected automatically: after 1 second, then 2, 4 and so on up to 30.
