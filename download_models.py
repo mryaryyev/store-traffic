@@ -1,4 +1,5 @@
 """Download the YuNet face detection model (ONNX) from the OpenCV model zoo."""
+
 import ssl
 import urllib.request
 

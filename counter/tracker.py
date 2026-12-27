@@ -19,6 +19,7 @@ All timing is in seconds (not frames), so behaviour is the same at 10 or 30 FPS.
 All distances are in face sizes (not pixels), so it is the same at any resolution
 and for people close to the camera or far from it.
 """
+
 import time
 from dataclasses import dataclass
 
@@ -49,13 +50,13 @@ class Track:
 class CentroidTracker:
     def __init__(
         self,
-        max_missing_seconds=config.MAX_MISSING_SECONDS,
-        max_distance=config.MAX_DISTANCE_FACES,
-        min_seconds_to_count=config.MIN_SECONDS_TO_COUNT,
-        min_frames_to_count=config.MIN_FRAMES_TO_COUNT,
-        reentry_seconds=config.REENTRY_SECONDS,
-        reentry_distance=config.REENTRY_DISTANCE_FACES,
-        reentry_size_ratio=config.REENTRY_SIZE_RATIO,
+        max_missing_seconds: float = config.MAX_MISSING_SECONDS,
+        max_distance: float = config.MAX_DISTANCE_FACES,
+        min_seconds_to_count: float = config.MIN_SECONDS_TO_COUNT,
+        min_frames_to_count: float = config.MIN_FRAMES_TO_COUNT,
+        reentry_seconds: float = config.REENTRY_SECONDS,
+        reentry_distance: float = config.REENTRY_DISTANCE_FACES,
+        reentry_size_ratio: float = config.REENTRY_SIZE_RATIO,
     ):
         self.max_missing_seconds = max_missing_seconds
         self.max_distance = max_distance
@@ -84,11 +85,22 @@ class CentroidTracker:
         track_ids = list(self.tracks)
         if track_ids and centroids:
             # distance matrix: rows = existing tracks, cols = new detections
-            dist = np.array([[self._distance(self.tracks[t], centroid, face_size(box))
-                              for centroid, box in zip(centroids, boxes)] for t in track_ids])
+            dist = np.array(
+                [
+                    [
+                        self._distance(self.tracks[t], centroid, face_size(box))
+                        for centroid, box in zip(centroids, boxes, strict=True)
+                    ]
+                    for t in track_ids
+                ]
+            )
             # a face lost since an earlier frame may come back further away
-            limits = [self.max_distance if self.tracks[t].last_seen == self.last_update
-                      else self.reentry_distance for t in track_ids]
+            limits = [
+                self.max_distance
+                if self.tracks[t].last_seen == self.last_update
+                else self.reentry_distance
+                for t in track_ids
+            ]
 
             used_rows = set()
             # greedy matching: closest pairs first
@@ -113,8 +125,7 @@ class CentroidTracker:
         smaller, larger = sorted((max(track.size, 1), max(size, 1)))
         if larger / smaller > self.reentry_size_ratio:
             return np.inf
-        return np.hypot(track.centroid[0] - centroid[0],
-                        track.centroid[1] - centroid[1]) / smaller
+        return np.hypot(track.centroid[0] - centroid[0], track.centroid[1] - centroid[1]) / smaller
 
     def _observe(self, track, centroid, box, now):
         track.centroid = centroid
@@ -157,9 +168,11 @@ class CentroidTracker:
     def _new_visits(self):
         visits = []
         for track in self.tracks.values():
-            if (not track.counted
-                    and track.seen_frames >= self.min_frames_to_count
-                    and track.last_seen - track.first_seen >= self.min_seconds_to_count):
+            if (
+                not track.counted
+                and track.seen_frames >= self.min_frames_to_count
+                and track.last_seen - track.first_seen >= self.min_seconds_to_count
+            ):
                 track.counted = True
                 visits.append(track)
         return visits

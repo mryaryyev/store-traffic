@@ -7,6 +7,7 @@ Both classes are iterated the same way and yield Frame(image, time):
   silent it yields Frame(None, time), so the caller can keep time moving, and
   it reconnects in the background.
 """
+
 import logging
 import re
 import threading
@@ -23,7 +24,7 @@ log = logging.getLogger(__name__)
 
 class Frame(NamedTuple):
     image: np.ndarray | None  # None: no new image, the camera is silent
-    time: float               # seconds
+    time: float  # seconds
 
 
 def hide_password(source):
@@ -43,10 +44,16 @@ def open_capture(source):
     if source.isdigit():
         return cv2.VideoCapture(int(source))
     # without these limits a dead stream blocks for 30 seconds
-    return cv2.VideoCapture(source, cv2.CAP_FFMPEG, [
-        cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, int(config.STREAM_TIMEOUT_SECONDS * 1000),
-        cv2.CAP_PROP_READ_TIMEOUT_MSEC, int(config.STREAM_TIMEOUT_SECONDS * 1000),
-    ])
+    return cv2.VideoCapture(
+        source,
+        cv2.CAP_FFMPEG,
+        [
+            cv2.CAP_PROP_OPEN_TIMEOUT_MSEC,
+            int(config.STREAM_TIMEOUT_SECONDS * 1000),
+            cv2.CAP_PROP_READ_TIMEOUT_MSEC,
+            int(config.STREAM_TIMEOUT_SECONDS * 1000),
+        ],
+    )
 
 
 class VideoFile:
@@ -87,15 +94,15 @@ class LiveCamera:
         if not capture.isOpened() and source.isdigit():
             # a missing webcam is a wrong setting; a silent stream may come back
             raise RuntimeError(f"Could not open webcam {source}")
-        self._thread = threading.Thread(
-            target=self._run, args=(capture,), daemon=True)
+        self._thread = threading.Thread(target=self._run, args=(capture,), daemon=True)
         self._thread.start()
 
     def __iter__(self):
         while not self._stop.is_set():
             with self._new_frame:
                 self._new_frame.wait_for(
-                    lambda: self._latest is not None, config.FRAME_WAIT_SECONDS)
+                    lambda: self._latest is not None, config.FRAME_WAIT_SECONDS
+                )
                 frame, self._latest = self._latest, None
             yield frame or Frame(None, time.time())
 

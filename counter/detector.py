@@ -1,4 +1,5 @@
 """Face detection with OpenCV's YuNet DNN model."""
+
 import cv2
 
 from counter import config
@@ -49,7 +50,7 @@ class FaceDetector:
 def blur_faces(frame, boxes):
     """Privacy mode: blur every detected face in place."""
     for x, y, w, h, _ in boxes:
-        roi = frame[y:y + h, x:x + w]
+        roi = frame[y : y + h, x : x + w]
         if roi.size:
-            frame[y:y + h, x:x + w] = cv2.GaussianBlur(roi, (51, 51), 30)
+            frame[y : y + h, x : x + w] = cv2.GaussianBlur(roi, (51, 51), 30)
     return frame

@@ -10,16 +10,14 @@ def events(*timestamps):
 
 
 def test_hourly_counts_fills_all_24_hours():
-    df = events("2026-10-26 09:10", "2026-10-26 09:50",
-                "2026-10-26 18:00", "2026-10-25 09:00")
+    df = events("2026-10-26 09:10", "2026-10-26 09:50", "2026-10-26 18:00", "2026-10-25 09:00")
     hourly = analytics.hourly_counts(df, date(2026, 10, 26))
     assert list(hourly.index) == list(range(24))
     assert hourly[9] == 2 and hourly[18] == 1 and hourly.sum() == 3
 
 
 def test_average_hourly_uses_only_previous_days_with_data():
-    df = events("2026-10-24 12:00", "2026-10-24 12:30",
-                "2026-10-25 12:00", "2026-10-26 12:00")
+    df = events("2026-10-24 12:00", "2026-10-24 12:30", "2026-10-25 12:00", "2026-10-26 12:00")
     avg = analytics.average_hourly(df, date(2026, 10, 26))
     assert avg[12] == 1.5  # (2 + 1) / 2 days, the selected day itself excluded
 
@@ -44,8 +42,12 @@ def test_percent_change():
 
 
 def test_insights_find_busiest_day_and_peak_hour():
-    df = events("2026-10-24 18:00", "2026-10-24 18:10", "2026-10-24 18:20",  # Saturday
-                "2026-10-26 12:00")                                          # Monday
+    df = events(
+        "2026-10-24 18:00",
+        "2026-10-24 18:10",
+        "2026-10-24 18:20",  # Saturday
+        "2026-10-26 12:00",
+    )  # Monday
     text = " ".join(analytics.insights(df))
     assert "Sat" in text
     assert "18:00-19:00" in text
@@ -67,5 +69,4 @@ def test_hour_label_uses_24_hour_clock():
 def test_visible_hours_widen_for_visits_outside_opening_hours():
     assert analytics.visible_hours(events()) == range(9, 21)
     assert analytics.visible_hours(events("2026-10-26 12:00")) == range(9, 21)
-    assert analytics.visible_hours(
-        events("2026-10-26 22:40", "2026-10-26 07:10")) == range(7, 23)
+    assert analytics.visible_hours(events("2026-10-26 22:40", "2026-10-26 07:10")) == range(7, 23)
