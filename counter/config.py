@@ -26,6 +26,10 @@ RECONNECT_FIRST_SECONDS = 1  # wait before the first new attempt, doubled each t
 RECONNECT_MAX_SECONDS = 30  # ...up to this
 FRAME_WAIT_SECONDS = 0.5  # with no new frame, report "no picture" this often
 
+# Camera status on the dashboard
+STATUS_SECONDS = 5  # a running camera program reports this often
+STATUS_STALE_SECONDS = 15  # older than this: the camera, or the program, has stopped
+
 # Detection
 SCORE_THRESHOLD = 0.8  # minimum face confidence
 NMS_THRESHOLD = 0.3  # overlap threshold for removing duplicate boxes

@@ -1,5 +1,5 @@
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import cv2
 import numpy as np
@@ -44,18 +44,21 @@ FACE = [(100, 100, 60, 60, 0.9)]
 
 @pytest.fixture
 def run(monkeypatch, tmp_path):
-    """Runs the program on scripted (time, face visible) frames and returns the visit times."""
+    """Runs the program on scripted (time, face visible) frames and returns the visit times.
+
+    None instead of True or False: no picture arrived.
+    """
     db = tmp_path / "traffic.db"
     connect = storage.connect
     titles = []
 
     def start(frames, *args, before=()):
         image = np.zeros((480, 640, 3), np.uint8)
-        visible = iter([seen for _, seen in frames])
+        visible = iter([seen for _, seen in frames if seen is not None])
 
         class Source:
             def __iter__(self):
-                yield from (Frame(image.copy(), t) for t, _ in frames)
+                yield from (Frame(None if seen is None else image.copy(), t) for t, seen in frames)
 
             def close(self):
                 pass
@@ -122,3 +125,29 @@ def test_wrong_start_is_refused(monkeypatch, capsys, args, message):
     with pytest.raises(SystemExit):
         run_camera.parse_args()
     assert message in capsys.readouterr().err
+
+
+@pytest.fixture
+def reports(run, monkeypatch):
+    saved = []
+    monkeypatch.setattr(storage, "save_status", lambda conn, *report: saved.append(report))
+    return saved
+
+
+def test_live_camera_reports_every_few_seconds(run, reports):
+    noon = datetime(2026, 12, 24, 12)
+    run([(noon.timestamp() + second, False) for second in range(12)])
+    assert reports == [
+        ("door1", at, at) for at in (noon + timedelta(seconds=s) for s in (0, 5, 10))
+    ]
+
+
+def test_lost_camera_keeps_reporting_the_last_picture_time(run, reports):
+    noon = datetime(2026, 12, 24, 12)
+    run([(noon.timestamp(), False)] + [(noon.timestamp() + second, None) for second in range(1, 7)])
+    assert reports == [("door1", noon, noon), ("door1", noon + timedelta(seconds=5), noon)]
+
+
+def test_recorded_video_does_not_report(run, reports):
+    run(two_visits(0, 60), "--source", "v.mp4", "--start", "2026-12-24 09:00")
+    assert reports == []

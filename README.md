@@ -32,6 +32,7 @@ Streamlit + Plotly dashboard
 | `counter/detector.py`  | YuNet face detection, privacy blur                              |
 | `counter/tracker.py`   | Centroid tracker with re-entry memory, prevents double counting |
 | `counter/storage.py`   | SQLite schema and queries                                       |
+| `counter/status.py`    | Is a camera connected, lost or stopped                          |
 | `counter/analytics.py` | Hourly / daily counts, weekday × hour heatmap, insights         |
 | `counter/config.py`    | Paths, opening hours and tuning thresholds                      |
 | `run_camera.py`        | Runs one camera and logs every new visit                        |
@@ -69,6 +70,7 @@ Press `q` in the camera window to quit.
 
 ## Dashboard
 
+- **Camera status:** connected, no picture since 14:32, or not running; checked from a report every 5 seconds
 - **Cards:** customers today (vs previous day), last hour, peak hour, people inside now
 - **Insights:** busiest weekday, peak hour, weekend vs weekday
 - **Customers per hour** with a 7-day average line
@@ -78,7 +80,7 @@ Press `q` in the camera window to quit.
 ## Privacy
 
 No images, face data or identities are stored. The database only keeps
-`time, camera, direction`, and everything runs locally.
+`time, camera, direction` and when each camera last worked, and everything runs locally.
 
 ## Limitations
 
