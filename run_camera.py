@@ -90,11 +90,8 @@ def main():
             frame_time), total, fps, args.direction)
         cv2.imshow("Store Traffic Counter", image)
 
-        key = cv2.waitKey(1) & 0xFF
-        if key == ord("q"):
+        if cv2.waitKey(1) & 0xFF == ord("q"):
             break
-        if key == ord("s"):
-            cv2.imwrite(f"snapshot_{int(now)}.jpg", image)
 
     source.close()
     cv2.destroyAllWindows()

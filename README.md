@@ -61,7 +61,7 @@ pytest                                                 # tests
 
 A live camera that drops is reconnected automatically: after 1 second, then 2, 4 and so on up to 30.
 
-Keys in the camera window: `q` quit, `s` snapshot.
+Press `q` in the camera window to quit.
 
 ## Dashboard
 

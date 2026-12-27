@@ -2,5 +2,4 @@
 __pycache__/
 data/*.db
 models/*.onnx
-snapshot_*.jpg
 .DS_Store
