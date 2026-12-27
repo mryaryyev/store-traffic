@@ -1,3 +1,5 @@
+import pytest
+
 from counter.tracker import CentroidTracker
 
 FPS = 30
@@ -9,7 +11,7 @@ def box(x, y, size=60):
 
 def make_tracker(**overrides):
     params = dict(max_missing_seconds=1.5, min_seconds_to_count=0.3, min_frames_to_count=3,
-                  reentry_seconds=8, reentry_distance=200, reentry_size_ratio=1.6)
+                  reentry_seconds=8, reentry_distance=3, reentry_size_ratio=1.6)
     params.update(overrides)
     return CentroidTracker(**params)
 
@@ -98,3 +100,55 @@ def test_one_lost_track_absorbs_only_one_reentry():
     clock.frames(4, [])
     clock.frames(2, [box(100, 100), box(200, 100)])  # two faces come back
     assert len(clock.visits) == 2                     # the second one is new
+
+
+@pytest.mark.parametrize("scale", [1, 3], ids=["640px", "1920px"])
+@pytest.mark.parametrize("gap", [0.5, 1, 3])
+@pytest.mark.parametrize("shift", [0.4, 1, 2.5])
+def test_turning_the_head_is_not_a_new_visit(scale, gap, shift):
+    """The face is lost for a moment and found again a little to the side."""
+    size = 110 * scale
+    clock = Clock(CentroidTracker())
+    clock.frames(2, [box(100 * scale, 100 * scale, size)])
+    clock.frames(gap, [])
+    clock.frames(2, [box(100 * scale + shift * size, 100 * scale, size)])
+    assert len(clock.visits) == 1
+
+
+@pytest.mark.parametrize("scale", [1, 3], ids=["640px", "1920px"])
+@pytest.mark.parametrize("gap", [0.5, 3])
+def test_face_far_to_the_side_is_a_new_person(scale, gap):
+    size = 110 * scale
+    clock = Clock(CentroidTracker())
+    clock.frames(2, [box(50 * scale, 100 * scale, size)])
+    clock.frames(gap, [])
+    clock.frames(2, [box(50 * scale + 3.5 * size, 100 * scale, size)])
+    assert len(clock.visits) == 2
+
+
+def test_small_face_does_not_take_over_a_big_one():
+    """Someone far away becomes visible when the person in front turns away."""
+    clock = Clock(CentroidTracker())
+    clock.frames(2, [box(500, 200, size=350)])
+    clock.frames(2, [box(700, 250, size=80)])
+    assert len(clock.visits) == 2
+
+
+def test_two_people_side_by_side_keep_their_ids():
+    clock = Clock(CentroidTracker())
+    for step in range(60):   # both walk to the right, one face width apart
+        clock.frames(1 / FPS, [box(100 + step * 5, 100, 100), box(250 + step * 5, 100, 100)])
+    assert len(clock.visits) == 2
+    assert clock.tracker.next_id == 3
+
+
+@pytest.mark.parametrize("scale", [1, 3], ids=["640px", "1920px"])
+def test_people_walking_in_one_after_another_are_all_counted(scale):
+    """Each face grows as the person comes closer; the next one starts small again."""
+    clock = Clock(CentroidTracker())
+    for _ in range(5):
+        for step in range(2 * FPS):
+            seconds = step / FPS
+            clock.frames(1 / FPS, [box((250 + 30 * seconds) * scale, 150 * scale, (60 + 50 * seconds) * scale)])
+        clock.frames(1, [])
+    assert len(clock.visits) == 5

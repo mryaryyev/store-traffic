@@ -16,6 +16,8 @@ these gaps from creating extra visits:
    with a similar face size, takes over the lost track and is not counted again.
 
 All timing is in seconds (not frames), so behaviour is the same at 10 or 30 FPS.
+All distances are in face sizes (not pixels), so it is the same at any resolution
+and for people close to the camera or far from it.
 """
 import time
 from dataclasses import dataclass
@@ -23,6 +25,10 @@ from dataclasses import dataclass
 import numpy as np
 
 from counter import config
+
+
+def face_size(box):
+    return max(box[2], box[3])
 
 
 @dataclass
@@ -37,18 +43,18 @@ class Track:
 
     @property
     def size(self):
-        return max(self.box[2], self.box[3])
+        return face_size(self.box)
 
 
 class CentroidTracker:
     def __init__(
         self,
         max_missing_seconds=config.MAX_MISSING_SECONDS,
-        max_distance=config.MAX_DISTANCE,
+        max_distance=config.MAX_DISTANCE_FACES,
         min_seconds_to_count=config.MIN_SECONDS_TO_COUNT,
         min_frames_to_count=config.MIN_FRAMES_TO_COUNT,
         reentry_seconds=config.REENTRY_SECONDS,
-        reentry_distance=config.REENTRY_DISTANCE,
+        reentry_distance=config.REENTRY_DISTANCE_FACES,
         reentry_size_ratio=config.REENTRY_SIZE_RATIO,
     ):
         self.max_missing_seconds = max_missing_seconds
@@ -60,6 +66,7 @@ class CentroidTracker:
         self.reentry_size_ratio = reentry_size_ratio
         self.tracks = {}
         self.lost = []  # recently dropped counted tracks: list of (Track, lost_at)
+        self.last_update = None
         self.next_id = 1
         self.reentries = 0  # how many re-counts were prevented (for monitoring)
 
@@ -76,16 +83,18 @@ class CentroidTracker:
 
         track_ids = list(self.tracks)
         if track_ids and centroids:
-            old = np.array([self.tracks[t].centroid for t in track_ids])
-            new = np.array(centroids)
             # distance matrix: rows = existing tracks, cols = new detections
-            dist = np.linalg.norm(old[:, None] - new[None, :], axis=2)
+            dist = np.array([[self._distance(self.tracks[t], centroid, face_size(box))
+                              for centroid, box in zip(centroids, boxes)] for t in track_ids])
+            # a face lost since an earlier frame may come back further away
+            limits = [self.max_distance if self.tracks[t].last_seen == self.last_update
+                      else self.reentry_distance for t in track_ids]
 
             used_rows = set()
             # greedy matching: closest pairs first
             for row, col in sorted(np.ndindex(dist.shape), key=lambda rc: dist[rc]):
-                if dist[row, col] > self.max_distance:
-                    break
+                if dist[row, col] > limits[row]:
+                    continue
                 if row in used_rows or col not in unmatched:
                     continue
                 self._observe(self.tracks[track_ids[row]], centroids[col], boxes[col], now)
@@ -96,7 +105,16 @@ class CentroidTracker:
             self._register(centroids[col], boxes[col], now)
 
         self._drop_stale(now)
+        self.last_update = now
         return self._new_visits()
+
+    def _distance(self, track, centroid, size):
+        """Distance in face sizes; infinite when the sizes are too different."""
+        smaller, larger = sorted((max(track.size, 1), max(size, 1)))
+        if larger / smaller > self.reentry_size_ratio:
+            return np.inf
+        return np.hypot(track.centroid[0] - centroid[0],
+                        track.centroid[1] - centroid[1]) / smaller
 
     def _observe(self, track, centroid, box, now):
         track.centroid = centroid
@@ -121,10 +139,8 @@ class CentroidTracker:
         self.lost = [(t, at) for t, at in self.lost if now - at <= self.reentry_seconds]
         best, best_dist = None, self.reentry_distance
         for lost_track, _ in self.lost:
-            dist = np.hypot(lost_track.centroid[0] - track.centroid[0],
-                            lost_track.centroid[1] - track.centroid[1])
-            ratio = max(track.size, lost_track.size) / max(min(track.size, lost_track.size), 1)
-            if dist <= best_dist and ratio <= self.reentry_size_ratio:
+            dist = self._distance(lost_track, track.centroid, track.size)
+            if dist <= best_dist:
                 best, best_dist = lost_track, dist
         if best is not None:
             self.lost = [(t, at) for t, at in self.lost if t is not best]
