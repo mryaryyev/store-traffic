@@ -51,6 +51,13 @@ def test_insights_find_busiest_day_and_peak_hour():
     assert "18:00-19:00" in text
 
 
+def test_insights_with_weekend_visits_only():
+    # Saturday and the next Saturday: weekdays in between have zero visits
+    found = analytics.insights(events("2026-10-24T12:00", "2026-10-31T12:00"))
+    assert len(found) == 2
+    assert not any("Weekends" in text for text in found)
+
+
 def test_hour_label_uses_24_hour_clock():
     labels = [analytics.hour_label(h) for h in (9, 13, 21, 22, 24)]
     assert labels == ["9:00", "13:00", "21:00", "22:00", "0:00"]

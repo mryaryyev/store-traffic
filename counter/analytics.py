@@ -117,7 +117,8 @@ def insights(events):
     weekdays = weekday_avg[weekday_avg.index < 5]
     if not weekend.empty and not weekdays.empty:
         change = percent_change(weekend.mean(), weekdays.mean())
-        word = "busier" if change >= 0 else "quieter"
-        found.append(
-            f"Weekends are <b>{abs(change):.0f}% {word}</b> than weekdays.")
+        if change is not None:  # None: no visits on weekdays to compare with
+            word = "busier" if change >= 0 else "quieter"
+            found.append(
+                f"Weekends are <b>{abs(change):.0f}% {word}</b> than weekdays.")
     return found

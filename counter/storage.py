@@ -2,7 +2,7 @@
 No images, no face data, no identities.
 """
 import sqlite3
-from datetime import datetime
+from datetime import timedelta
 
 import pandas as pd
 
@@ -26,8 +26,7 @@ def connect(db_path=config.DB_PATH):
     return conn
 
 
-def add_event(conn, camera_id, direction, ts=None):
-    ts = ts or datetime.now()
+def add_event(conn, camera_id, direction, ts):
     conn.execute(
         "INSERT INTO events (ts, camera_id, direction) VALUES (?, ?, ?)",
         (ts.isoformat(timespec="seconds"), camera_id, direction),
@@ -35,11 +34,10 @@ def add_event(conn, camera_id, direction, ts=None):
     conn.commit()
 
 
-def count_today(conn, direction="in"):
-    today = datetime.now().date().isoformat()
+def count_day(conn, direction, day):
     row = conn.execute(
-        "SELECT COUNT(*) FROM events WHERE direction = ? AND ts >= ?",
-        (direction, today),
+        "SELECT COUNT(*) FROM events WHERE direction = ? AND ts >= ? AND ts < ?",
+        (direction, day.isoformat(), (day + timedelta(days=1)).isoformat()),
     ).fetchone()
     return row[0]
 
