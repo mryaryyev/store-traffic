@@ -7,6 +7,7 @@ Examples:
     python run_camera.py --camera-id door1-out --direction out   # exit camera
     python run_camera.py --blur                   # privacy mode
 """
+
 import argparse
 import logging
 import time
@@ -28,7 +29,9 @@ def start_time(text):
     try:
         moment = datetime.fromisoformat(text)
     except ValueError:
-        raise argparse.ArgumentTypeError(f'use a date and time like "2026-12-24 09:00", not "{text}"')
+        raise argparse.ArgumentTypeError(
+            f'use a date and time like "2026-12-24 09:00", not "{text}"'
+        )
     if moment.tzinfo:
         raise argparse.ArgumentTypeError("use local time, without a time zone")
     return moment
@@ -36,16 +39,14 @@ def start_time(text):
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Store footfall counter")
-    parser.add_argument("--source", default="0",
-                        help="webcam index, video file or RTSP URL")
-    parser.add_argument("--start", type=start_time,
-                        help='when a recorded video begins, e.g. "2026-12-24 09:00"')
+    parser.add_argument("--source", default="0", help="webcam index, video file or RTSP URL")
+    parser.add_argument(
+        "--start", type=start_time, help='when a recorded video begins, e.g. "2026-12-24 09:00"'
+    )
     parser.add_argument("--camera-id", default="door1")
     parser.add_argument("--direction", choices=["in", "out"], default="in")
-    parser.add_argument("--blur", action="store_true",
-                        help="blur faces in the preview")
-    parser.add_argument("--no-window", action="store_true",
-                        help="run without a preview window")
+    parser.add_argument("--blur", action="store_true", help="blur faces in the preview")
+    parser.add_argument("--no-window", action="store_true", help="run without a preview window")
     args = parser.parse_args()
     # a file does not say when it was recorded; guessing would store wrong visit times
     if not is_live(args.source) and args.start is None:
@@ -61,14 +62,27 @@ def draw(frame, tracks, title, fps):
         # yellow = being tracked, green = counted as a visit
         color = GREEN if track.counted else YELLOW
         cv2.rectangle(frame, (x, y), (x + w, y + h), color, 2)
-        cv2.putText(frame, f"ID {track.track_id} {score:.2f}", (x, y - 8),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2)
+        cv2.putText(
+            frame,
+            f"ID {track.track_id} {score:.2f}",
+            (x, y - 8),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.5,
+            color,
+            2,
+        )
 
     cv2.rectangle(frame, (0, 0), (380, 70), (0, 0, 0), -1)
-    cv2.putText(frame, title, (10, 28),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.8, WHITE, 2)
-    cv2.putText(frame, f"In view: {len(tracks)}  FPS: {fps:.1f}", (10, 58),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.6, WHITE, 1)
+    cv2.putText(frame, title, (10, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.8, WHITE, 2)
+    cv2.putText(
+        frame,
+        f"In view: {len(tracks)}  FPS: {fps:.1f}",
+        (10, 58),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.6,
+        WHITE,
+        1,
+    )
 
 
 def main():
@@ -84,8 +98,11 @@ def main():
     prev = time.time()
     for image, frame_time in source:
         # live frames carry the clock time, video frames the seconds since its start
-        moment = (args.start + timedelta(seconds=frame_time) if args.start
-                  else datetime.fromtimestamp(frame_time))
+        moment = (
+            args.start + timedelta(seconds=frame_time)
+            if args.start
+            else datetime.fromtimestamp(frame_time)
+        )
         if moment.date() != day:  # first frame, or midnight has passed
             day = moment.date()
             total = storage.count_day(conn, args.direction, day)
@@ -122,8 +139,7 @@ def main():
     source.close()
     cv2.destroyAllWindows()
     conn.close()
-    print(f"Done. {title} "
-          f"(re-entries not counted again: {tracker.reentries})")
+    print(f"Done. {title} (re-entries not counted again: {tracker.reentries})")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 """Central configuration: paths and tuning thresholds."""
+
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,25 +21,25 @@ OPEN_HOUR = 9
 CLOSE_HOUR = 21
 
 # Live camera connection
-STREAM_TIMEOUT_SECONDS = 5    # a stream silent for this long counts as lost
-RECONNECT_FIRST_SECONDS = 1   # wait before the first new attempt, doubled each time
-RECONNECT_MAX_SECONDS = 30    # ...up to this
-FRAME_WAIT_SECONDS = 0.5      # with no new frame, report "no picture" this often
+STREAM_TIMEOUT_SECONDS = 5  # a stream silent for this long counts as lost
+RECONNECT_FIRST_SECONDS = 1  # wait before the first new attempt, doubled each time
+RECONNECT_MAX_SECONDS = 30  # ...up to this
+FRAME_WAIT_SECONDS = 0.5  # with no new frame, report "no picture" this often
 
 # Detection
-SCORE_THRESHOLD = 0.8   # minimum face confidence
-NMS_THRESHOLD = 0.3     # overlap threshold for removing duplicate boxes
-MIN_FACE_SIZE = 40      # px; ignore tiny faces far away (outside the store)
+SCORE_THRESHOLD = 0.8  # minimum face confidence
+NMS_THRESHOLD = 0.3  # overlap threshold for removing duplicate boxes
+MIN_FACE_SIZE = 40  # px; ignore tiny faces far away (outside the store)
 
 # Tracking: times in seconds, so behaviour does not depend on camera FPS;
 # distances in face sizes, so it does not depend on resolution or how close people stand
-MAX_MISSING_SECONDS = 1.5   # a track survives this long without being detected
-MAX_DISTANCE_FACES = 2      # max jump between two frames to be the same person
+MAX_MISSING_SECONDS = 1.5  # a track survives this long without being detected
+MAX_DISTANCE_FACES = 2  # max jump between two frames to be the same person
 MIN_SECONDS_TO_COUNT = 0.3  # a face must be tracked this long to count as a visit
-MIN_FRAMES_TO_COUNT = 3     # ...and seen in at least this many frames
+MIN_FRAMES_TO_COUNT = 3  # ...and seen in at least this many frames
 
 # Re-entry memory: a new face close to where a person was lost a moment ago
 # is treated as the same person (looked away, turned, briefly blocked)
 REENTRY_SECONDS = 8
 REENTRY_DISTANCE_FACES = 3  # roughly half a metre
-REENTRY_SIZE_RATIO = 1.6    # face size may differ at most this factor
+REENTRY_SIZE_RATIO = 1.6  # face size may differ at most this factor

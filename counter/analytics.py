@@ -2,6 +2,7 @@
 
 All functions take a DataFrame of entry events with a datetime column "ts".
 """
+
 from datetime import timedelta
 
 import pandas as pd
@@ -52,12 +53,10 @@ def average_hourly(events, day, days=7):
     is not dragged down by empty days.
     """
     start = day - timedelta(days=days)
-    past = events[(events["ts"].dt.date >= start)
-                  & (events["ts"].dt.date < day)]
+    past = events[(events["ts"].dt.date >= start) & (events["ts"].dt.date < day)]
     if past.empty:
         return pd.Series(0.0, index=HOURS)
-    per_day_hour = past.groupby(
-        [past["ts"].dt.date, past["ts"].dt.hour]).size()
+    per_day_hour = past.groupby([past["ts"].dt.date, past["ts"].dt.hour]).size()
     n_days = past["ts"].dt.date.nunique()
     return (per_day_hour.groupby(level=1).sum() / n_days).reindex(HOURS, fill_value=0.0)
 
@@ -100,18 +99,20 @@ def insights(events):
         return []
 
     found = []
-    by_weekday = pd.Series(daily.values, index=[
-                           d.weekday() for d in daily.index])
+    by_weekday = pd.Series(daily.values, index=[d.weekday() for d in daily.index])
     weekday_avg = by_weekday.groupby(level=0).mean()
     busiest = weekday_avg.idxmax()
-    found.append(f"Busiest day of the week is <b>{WEEKDAYS[busiest]}</b> "
-                 f"with {weekday_avg[busiest]:.0f} customers on average.")
+    found.append(
+        f"Busiest day of the week is <b>{WEEKDAYS[busiest]}</b> "
+        f"with {weekday_avg[busiest]:.0f} customers on average."
+    )
 
     hourly_total = events.groupby(events["ts"].dt.hour).size()
     peak = hourly_total.idxmax()
     share = hourly_total[peak] / hourly_total.sum() * 100
-    found.append(f"<b>{hour_range(peak)}</b> is the peak hour, "
-                 f"bringing {share:.0f}% of all customers.")
+    found.append(
+        f"<b>{hour_range(peak)}</b> is the peak hour, bringing {share:.0f}% of all customers."
+    )
 
     weekend = weekday_avg[weekday_avg.index >= 5]
     weekdays = weekday_avg[weekday_avg.index < 5]
@@ -119,6 +120,5 @@ def insights(events):
         change = percent_change(weekend.mean(), weekdays.mean())
         if change is not None:  # None: no visits on weekdays to compare with
             word = "busier" if change >= 0 else "quieter"
-            found.append(
-                f"Weekends are <b>{abs(change):.0f}% {word}</b> than weekdays.")
+            found.append(f"Weekends are <b>{abs(change):.0f}% {word}</b> than weekdays.")
     return found

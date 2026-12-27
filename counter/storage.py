@@ -1,6 +1,7 @@
 """SQLite storage. Only anonymous events are stored: time, camera, direction.
 No images, no face data, no identities.
 """
+
 import sqlite3
 from datetime import timedelta
 
@@ -45,7 +46,6 @@ def count_day(conn, direction, day):
 def load_events(db_path):
     """All events as a DataFrame with a parsed timestamp column."""
     with connect(db_path) as conn:
-        df = pd.read_sql_query(
-            "SELECT ts, camera_id, direction FROM events", conn)
+        df = pd.read_sql_query("SELECT ts, camera_id, direction FROM events", conn)
     df["ts"] = pd.to_datetime(df["ts"])
     return df
