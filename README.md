@@ -28,6 +28,7 @@ Streamlit + Plotly dashboard
 
 | File                   | Role                                                            |
 | ---------------------- | --------------------------------------------------------------- |
+| `counter/source.py`    | Video file or live camera, reconnects when the camera drops     |
 | `counter/detector.py`  | YuNet face detection, privacy blur                              |
 | `counter/tracker.py`   | Centroid tracker with re-entry memory, prevents double counting |
 | `counter/storage.py`   | SQLite schema and queries                                       |
@@ -57,6 +58,8 @@ streamlit run dashboard.py                             # dashboard
 python seed_demo_data.py                               # demo data, then pick "Demo" in the sidebar
 pytest                                                 # tests
 ```
+
+A live camera that drops is reconnected automatically: after 1 second, then 2, 4 and so on up to 30.
 
 Keys in the camera window: `q` quit, `s` snapshot.
 

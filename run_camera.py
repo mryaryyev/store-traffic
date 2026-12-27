@@ -8,12 +8,14 @@ Examples:
     python run_camera.py --blur                   # privacy mode
 """
 import argparse
+import logging
 import time
 
 import cv2
 
 from counter import storage
 from counter.detector import FaceDetector, blur_faces
+from counter.source import open_source
 from counter.tracker import CentroidTracker
 
 GREEN = (0, 200, 0)
@@ -32,11 +34,6 @@ def parse_args():
     parser.add_argument("--no-window", action="store_true",
                         help="run without a preview window")
     return parser.parse_args()
-
-
-def open_source(source):
-    # "0", "1"... are webcam indexes; anything else is a file path or stream URL
-    return cv2.VideoCapture(int(source) if source.isdigit() else source)
 
 
 def draw(frame, tracks, total, fps, direction):
@@ -58,30 +55,27 @@ def draw(frame, tracks, total, fps, direction):
 
 def main():
     args = parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     detector = FaceDetector()
     tracker = CentroidTracker()
     conn = storage.connect()
     total = storage.count_today(conn, args.direction)
+    source = open_source(args.source)
 
-    cap = open_source(args.source)
-    if not cap.isOpened():
-        raise RuntimeError(f"Could not open video source: {args.source}")
-
-    is_file = not args.source.isdigit() and "://" not in args.source
     prev = time.time()
-    while True:
-        success, frame = cap.read()
-        if not success:
-            break
-
-        # tracker timing: video time for files (so tests replay identically),
-        # wall clock for live cameras and streams
-        frame_time = cap.get(cv2.CAP_PROP_POS_MSEC) / \
-            1000 if is_file else time.time()
-        boxes = detector.detect(frame)
+    for image, frame_time in source:
+        # no picture (camera lost): the tracker still runs, with no faces, so
+        # people from before the gap expire instead of matching someone new
+        boxes = detector.detect(image) if image is not None else []
         for _ in tracker.update(boxes, frame_time):
             storage.add_event(conn, args.camera_id, args.direction)
             total += 1
+
+        if image is None:
+            # keep the window responsive while the camera reconnects
+            if not args.no_window and cv2.waitKey(1) & 0xFF == ord("q"):
+                break
+            continue
 
         now = time.time()
         fps = 1 / max(now - prev, 1e-6)
@@ -91,18 +85,18 @@ def main():
             continue
 
         if args.blur:
-            blur_faces(frame, boxes)
-        draw(frame, tracker.visible_tracks(
+            blur_faces(image, boxes)
+        draw(image, tracker.visible_tracks(
             frame_time), total, fps, args.direction)
-        cv2.imshow("Store Traffic Counter", frame)
+        cv2.imshow("Store Traffic Counter", image)
 
         key = cv2.waitKey(1) & 0xFF
         if key == ord("q"):
             break
         if key == ord("s"):
-            cv2.imwrite(f"snapshot_{int(now)}.jpg", frame)
+            cv2.imwrite(f"snapshot_{int(now)}.jpg", image)
 
-    cap.release()
+    source.close()
     cv2.destroyAllWindows()
     conn.close()
     print(f"Done. {args.direction} events today: {total} "
