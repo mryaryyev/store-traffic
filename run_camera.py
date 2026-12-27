@@ -28,10 +28,10 @@ WHITE = (255, 255, 255)
 def start_time(text):
     try:
         moment = datetime.fromisoformat(text)
-    except ValueError:
+    except ValueError as error:
         raise argparse.ArgumentTypeError(
             f'use a date and time like "2026-12-24 09:00", not "{text}"'
-        )
+        ) from error
     if moment.tzinfo:
         raise argparse.ArgumentTypeError("use local time, without a time zone")
     return moment

@@ -1,6 +1,7 @@
 """Business dashboard. Run: streamlit run dashboard.py"""
 
 from datetime import datetime, timedelta
+from typing import Any
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -71,7 +72,7 @@ def plural(n, word):
     return f"{n} {word}" + ("" if n == 1 else "s")
 
 
-def count_axis(max_value):
+def count_axis(max_value) -> dict[str, Any]:
     # customers are whole people: integer ticks only, and at least 0-5 so a
     # quiet day does not zoom in to 0.2, 0.4 ... steps
     top = max(5, max_value * 1.15)  # headroom for numbers written above bars
@@ -86,7 +87,7 @@ def count_axis(max_value):
     )
 
 
-def hour_axis(labels):
+def hour_axis(labels) -> dict[str, Any]:
     # fixed category axis: every hour labelled, so zooming the page does not change ticks
     return dict(
         type="category",
@@ -178,7 +179,7 @@ def render():
     # ---------------- Insights ----------------
     # shown only once there is enough history (2+ days); no placeholder otherwise
     found = analytics.insights(entries)
-    for col, text in zip(st.columns(len(found)) if found else [], found):
+    for col, text in zip(st.columns(len(found)) if found else [], found, strict=True):
         col.markdown(f'<div class="insight">{text}</div>', unsafe_allow_html=True)
 
     # ---------------- Hourly (full width) ----------------
@@ -194,7 +195,7 @@ def render():
     )
     fig.add_scatter(
         x=hour_labels,
-        y=average[hours].values.round(1),
+        y=average[hours].round(1).values,
         name="7-day average",
         mode="lines",
         line=dict(color=GREY, width=2, dash="dot", shape="spline"),
@@ -214,7 +215,7 @@ def render():
     cell_text = [[f"{v:.0f}" if round(v) else "" for v in row] for row in matrix.values]
     heat = go.Figure(
         go.Heatmap(
-            z=matrix.values.round(1),
+            z=matrix.round(1).values,
             x=hour_labels,
             y=matrix.index,
             zmin=0,

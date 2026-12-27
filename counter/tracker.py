@@ -50,13 +50,13 @@ class Track:
 class CentroidTracker:
     def __init__(
         self,
-        max_missing_seconds=config.MAX_MISSING_SECONDS,
-        max_distance=config.MAX_DISTANCE_FACES,
-        min_seconds_to_count=config.MIN_SECONDS_TO_COUNT,
-        min_frames_to_count=config.MIN_FRAMES_TO_COUNT,
-        reentry_seconds=config.REENTRY_SECONDS,
-        reentry_distance=config.REENTRY_DISTANCE_FACES,
-        reentry_size_ratio=config.REENTRY_SIZE_RATIO,
+        max_missing_seconds: float = config.MAX_MISSING_SECONDS,
+        max_distance: float = config.MAX_DISTANCE_FACES,
+        min_seconds_to_count: float = config.MIN_SECONDS_TO_COUNT,
+        min_frames_to_count: float = config.MIN_FRAMES_TO_COUNT,
+        reentry_seconds: float = config.REENTRY_SECONDS,
+        reentry_distance: float = config.REENTRY_DISTANCE_FACES,
+        reentry_size_ratio: float = config.REENTRY_SIZE_RATIO,
     ):
         self.max_missing_seconds = max_missing_seconds
         self.max_distance = max_distance
@@ -89,7 +89,7 @@ class CentroidTracker:
                 [
                     [
                         self._distance(self.tracks[t], centroid, face_size(box))
-                        for centroid, box in zip(centroids, boxes)
+                        for centroid, box in zip(centroids, boxes, strict=True)
                     ]
                     for t in track_ids
                 ]

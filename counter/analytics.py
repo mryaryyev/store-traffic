@@ -101,14 +101,14 @@ def insights(events):
     found = []
     by_weekday = pd.Series(daily.values, index=[d.weekday() for d in daily.index])
     weekday_avg = by_weekday.groupby(level=0).mean()
-    busiest = weekday_avg.idxmax()
+    busiest = int(weekday_avg.index[int(weekday_avg.argmax())])
     found.append(
         f"Busiest day of the week is <b>{WEEKDAYS[busiest]}</b> "
         f"with {weekday_avg[busiest]:.0f} customers on average."
     )
 
     hourly_total = events.groupby(events["ts"].dt.hour).size()
-    peak = hourly_total.idxmax()
+    peak = int(hourly_total.index[int(hourly_total.argmax())])
     share = hourly_total[peak] / hourly_total.sum() * 100
     found.append(
         f"<b>{hour_range(peak)}</b> is the peak hour, bringing {share:.0f}% of all customers."

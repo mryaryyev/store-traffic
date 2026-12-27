@@ -164,7 +164,7 @@ def test_close_does_not_wait_for_the_next_attempt(monkeypatch):
 
 def test_video_file_gives_every_frame_then_ends(tmp_path):
     path = str(tmp_path / "video.avi")
-    writer = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*"MJPG"), 10, (64, 48))
+    writer = cv2.VideoWriter(path, cv2.VideoWriter.fourcc(*"MJPG"), 10, (64, 48))
     for _ in range(20):
         writer.write(np.zeros((48, 64, 3), np.uint8))
     writer.release()
@@ -183,7 +183,7 @@ def test_missing_video_file_is_an_error(tmp_path):
 
 @pytest.mark.parametrize("gap, visits", [(5, 1), (60, 2)])
 def test_visits_across_a_lost_connection(monkeypatch, tmp_path, gap, visits):
-    """A face at the same spot is the same person after a short gap, someone new after a long one."""
+    """A face at the same spot is the same person after a short gap, but not after a long one."""
     image = np.zeros((480, 640, 3), np.uint8)
 
     class Scripted:
